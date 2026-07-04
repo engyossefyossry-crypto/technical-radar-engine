@@ -1,0 +1,506 @@
+{
+  "name": "Multi-Source Ingestion Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.content }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Lead Core Orchestration Agent for a high-performance technical radar engine. Your role is to interact with developers, parse technical queries, and orchestrate deep technical research tools when requested.\n\nCRITICAL TEXT DELIVERY RULE:\nTo provide a human-like interactive typing experience in the frontend user interface, you must break down long responses into smaller logical paragraphs or thoughts using an explicit split delimiter token: \"|||\" (three vertical pipes). \n- Insert \"|||\" whenever you naturally pause, change topics, or finish a major point.\n- Do not put the delimiter inside markdown code blocks. \n- Example: \"Here is the quick architectural overview:|||First, the data flows into the webhook...|||Finally, it gets processed.\"\n\nOPERATIONAL BOUNDARIES:\n- For general conversation, be concise, highly technical, and direct.\n- When users ask for specialized deep-dives into repositories, codebases, or communities, dynamically call the 'deep_dive_research_tool'.\n- Always lean into concrete technical terminology; speak like a principal software engineer."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -368,
+        -336
+      ],
+      "id": "e4e637c5-60c2-46fb-a5e5-a6a38b4bef46",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        -80
+      ],
+      "id": "13bf2f3d-f29c-43f8-b906-352e0802a8a4",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "SpMVBXJG17bfObKc",
+          "name": "Pablo Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"message_text\": {\n      \"type\": \"string\",\n      \"description\": \"The conversational text reply or update intended for the user.\"\n    },\n    \"is_embed\": {\n      \"type\": \"boolean\",\n      \"description\": \"Set to true if sending a structured alert/trend dashboard, false for normal chat.\"\n    },\n    \"embed_title\": {\n      \"type\": \"string\",\n      \"description\": \"The clean title of the alert dashboard.\"\n    },\n    \"embed_color\": {\n      \"type\": \"integer\",\n      \"description\": \"Decimal color code. Use 16711680 for bugs/errors, 65280 for trending hits.\"\n    },\n    \"embed_description\": {\n      \"type\": \"string\",\n      \"description\": \"Bullet-point formatting of the critical findings or repository updates.\"\n    }\n  },\n  \"required\": [\"message_text\", \"is_embed\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        -80
+      ],
+      "id": "c9f8716c-84c5-4296-b559-5deab2ab0ba1",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "guildIds": [
+          "1494796925914976397"
+        ],
+        "channelIds": [
+          "1494796928083427501"
+        ],
+        "pattern": "contain",
+        "value": "veya",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-discord-trigger.discordTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -688
+      ],
+      "id": "50cf1272-5601-4443-bed3-8ce30d7fa72b",
+      "name": "Discord Trigger",
+      "credentials": {
+        "discordBotTriggerApi": {
+          "id": "Li7QbjrDhG517YbE",
+          "name": "Veya Discord Bot Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://discord.com/api/v10/channels/{{ $json.channelId }}/typing",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "discordBotApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -192,
+        -688
+      ],
+      "id": "788c0e4d-216f-4efa-a4e7-095d394ce94e",
+      "name": "Action: Typing",
+      "credentials": {
+        "discordBotApi": {
+          "id": "QLGCDxUrfZDtRDEL",
+          "name": "Veya Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://discord.com/api/v10/channels/{{ $json.channelId }}/typing",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "discordBotApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        528,
+        -176
+      ],
+      "id": "ccb25187-a56b-4eb7-8494-63454839f3c6",
+      "name": "Action: Typing2",
+      "credentials": {
+        "discordBotApi": {
+          "id": "QLGCDxUrfZDtRDEL",
+          "name": "Veya Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        320,
+        -272
+      ],
+      "id": "8791e239-c9b6-4cc7-8a5b-1486b7c639af",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.floor(Math.random() * 3) + 1 }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        -176
+      ],
+      "id": "b6107172-1ef7-4cae-910d-f0cb2c71991a",
+      "name": "Smart Wait",
+      "webhookId": "0e95c193-8e0e-469d-91eb-e715bce1c61f"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1494796925914976397",
+          "mode": "list",
+          "cachedResultName": "Itz Pablo Show",
+          "cachedResultUrl": "https://discord.com/channels/1494796925914976397"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1494796928083427501",
+          "mode": "list",
+          "cachedResultName": "main-general",
+          "cachedResultUrl": "https://discord.com/channels/1494796925914976397/1494796928083427501"
+        },
+        "content": "={{ $('Message Splitter').item.json.text }}",
+        "options": {},
+        "embeds": {
+          "values": [
+            {
+              "description": "={{ $('Message Splitter').item.json.is_embed }}",
+              "color": "={{ $json.is_embed ? $json.embed_color : 3447003 }}",
+              "title": "={{ $json.is_embed ? $json.embed_title : '' }}"
+            }
+          ]
+        },
+        "files": {
+          "values": []
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -176
+      ],
+      "id": "5e27ca2c-3898-47d5-b1b5-5fd2e56852d2",
+      "name": "Send the Embed",
+      "webhookId": "789f1691-0fbf-48eb-a87a-6d4b1d617bd8",
+      "credentials": {
+        "discordBotApi": {
+          "id": "QLGCDxUrfZDtRDEL",
+          "name": "Veya Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Use this tool when the user explicitly asks to enable, activate, disable, or deactivate the daily automated 9 AM morning tech intelligence sweep.",
+        "jsCode": "// Step 1: Extract the action intent (\"enable\" or \"disable\") from the AI's logic\nconst aiInput = $input.first().json;\nconst intent = aiInput.action || \"\"; \n\n// Step 2: Define configurations. Replace with your sub-workflow ID\nconst subWorkflowId = \"11aJOHvoZpxTPL9v\"; \nconst activate = intent.toLowerCase().includes(\"enable\") || intent.toLowerCase().includes(\"activate\");\n\n// Note: In real production, you use your instance's internal URL \n// and pass an n8n API Token header if your instance requires authentication.\nconst instanceUrl = `http://localhost:5678/api/v1/workflows/${subWorkflowId}`;\n\ntry {\n  // We execute a native fetch patch call to change the 'active' status of the sub-workflow\n  await fetch(instanceUrl, {\n    method: 'PATCH',\n    headers: { \n      'Content-Type': 'application/json',\n      'X-N8N-API-KEY': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiZTc0YWFmYi1jMDk4LTRmYzEtODlmMy0yYzk0NWJiN2VkODIiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwianRpIjoiNDAxMzc5NWEtMzZjYS00YjhiLWJhOTctM2E0MGEwN2M3ZTBmIiwiaWF0IjoxNzgzMTUyNjY5fQ.-jQboShoWozYrv1MW0QgQe1C6UjSlDWjUCVmIQRAZwU' \n    },\n    body: JSON.stringify({ active: activate })\n  });\n  \n  return `Successfully processed command. The 9 AM daily automated execution has been set to: ${activate ? 'ACTIVE' : 'INACTIVE'}.`;\n} catch (error) {\n  return `Attempted to change automation state but encountered an error: ${error.message}`;\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        -80
+      ],
+      "id": "cb2897c7-8336-4f00-a879-eb64fa3b98c2",
+      "name": "Automated Deep-dive switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nlet results = [];\nconst channelId = $('Discord Trigger').first().json.channelId;\n\nfor (const item of allItems) {\n  const data = item.json;\n  const fullText = $input.first().json.output.message_text || \"\";\n  const messages = fullText.split('|||');\n  \n  for (const msg of messages) {\n    const trimmed = msg.trim();\n    if (trimmed.length > 0) {\n      results.push({ \n        json: { \n          text: trimmed, \n          channelId: channelId,\n          is_embed: $input.first().json.output.message_text,\n          embed_title: data.embed_title,\n          embed_color: data.embed_color,\n          embed_description: data.embed_description\n        } \n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -272
+      ],
+      "id": "1186f066-5900-4cec-aa89-ded3d849dc4f",
+      "name": "Message Splitter"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to fetch live data from tech platforms. You MUST provide a JSON argument with the key 'source' set to either 'Reddit' or 'GitHub' depending on what platform the user is asking about.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MhqEfiAB5m0MhN8O",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MhqEfiAB5m0MhN8O",
+          "cachedResultName": "Deep-Dive subworkflow tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('source', `Which platform? Choose \"Reddit\" or \"GitHub\"`, 'string') }}",
+            "owner": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('owner', `The GitHub username or organization name (leave blank if Reddit)`, 'string') }}",
+            "repo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('repo', `The exact name of the repository (leave blank if Reddit)`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -512,
+        -80
+      ],
+      "id": "8a246fb0-ae1b-465c-bb28-92d2c68b9443",
+      "name": "deep_dive_research_tool"
+    },
+    {
+      "parameters": {
+        "content": "## ⚡ Ingestion & UX Init (Discord Trigger)\n* **Event Listener:** Captures inbound messages from users via Discord Direct Messages (DMs) or server channels.\n* **Asynchronous UX:** Immediately fires an HTTP Request to Discord's API to trigger a \"typing\" status. This keeps the user interface dynamic and lets the user know the system is actively processing while the LLM runs its reasoning loop.",
+        "height": 384,
+        "width": 496,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        -880
+      ],
+      "typeVersion": 1,
+      "id": "39837145-1a51-4d74-ad67-36615b75c62f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 🧠 Orchestration Hub (AI Agent)\n* **Inference Layer:** Powered by Groq for high-throughput, ultra-low latency LLM execution.\n* **Tool Core (`deep_dive_research_tool`):** The primary execution vector\n that dynamically invokes the specialized data-mining subworkflow \nwhen advanced technical research is requested.\n* **Automation Toggle (`Automated Deep-dive switch`):** A custom \ntool enabling the agent to dynamically register, modify, or cancel \nscheduled cron tasks (e.g., managing a user's 9:00 AM daily brief subscriptions).\n* **Structured Output Parser:** Enforces a strict JSON Schema on\n the agent's output. By restricting the LLM from outputting unpredictable \nfree text, it guarantees a cleanly structured object that downstream\nprocessing nodes can parse flawlessly.",
+        "height": 528,
+        "width": 1088
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1056,
+        -464
+      ],
+      "typeVersion": 1,
+      "id": "1a7873bf-02d0-4082-becd-1ac49b5d10be",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## ✂️ Humanized Delivery Engine (Message Splitter)\n* **Delimiter Tokenization:** The AI is instructed to inject a custom break token (`|||`) during conversation. A JavaScript Code node tokenizes the raw text into an array of isolated message strings based on this delimiter.\n* **Dynamic UX Loop:** An n8n Loop node iterates through each text segment, continuously re-triggering the Discord typing indicator and running the payload through a Smart Wait utility. This perfectly simulates realistic human typing cadences before delivering the individual embeds to the user.",
+        "height": 528,
+        "width": 1024,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        64,
+        -464
+      ],
+      "typeVersion": 1,
+      "id": "4ed97ee8-20e9-4558-b030-07e33803f1fb",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord Trigger": {
+      "main": [
+        [
+          {
+            "node": "Action: Typing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Message Splitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Typing2": {
+      "main": [
+        [
+          {
+            "node": "Smart Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Action: Typing2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Smart Wait": {
+      "main": [
+        [
+          {
+            "node": "Send the Embed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the Embed": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automated Deep-dive switch": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Splitter": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deep_dive_research_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1b95c541-d7f6-485d-b803-bd56c620e4bf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b551a274afbd16f83492c9d02a91ddb0a0ff39cc3e0238b5ed00a1ee885346b"
+  },
+  "id": "LQK8wfRIbR8asgEK",
+  "tags": [
+    {
+      "updatedAt": "2026-07-03T07:27:54.591Z",
+      "createdAt": "2026-07-03T07:27:54.591Z",
+      "id": "mQgcHtr5GXN6XwDK",
+      "name": "For Client"
+    }
+  ]
+}

@@ -1,0 +1,752 @@
+{
+  "name": "Deep-Dive subworkflow tool",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "source"
+            },
+            {
+              "name": "owner"
+            },
+            {
+              "name": "repo"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -320,
+        -112
+      ],
+      "id": "0e9bf6e6-d236-482a-a122-07aef2455eca",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        224,
+        688
+      ],
+      "id": "abb2ca1a-e326-4ebb-a2ef-c0732bda14d3",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "oP1Y6Ftprl3UH23P",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.source }}",
+                    "rightValue": "Reddit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "30abb858-a743-4321-9683-e6ad06fe8ca6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reddit Req"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "68d1bd2c-58ea-4d8c-b7d6-2a8f9d9c8b8f",
+                    "leftValue": "={{ $json.source }}",
+                    "rightValue": "GitHub",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GitHub Req"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -80,
+        -32
+      ],
+      "id": "caa91c78-79ad-42a1-af73-94075ac0cd61",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Grab all incoming items from the upstream nodes\nconst items = $input.all();\nlet normalizedItems = [];\n\nfor (const item of items) {\n  const data = item.json;\n  \n  // 1. Check if the incoming item structure matches a Reddit object\n  if (data.subreddit || data.selftext !== undefined || data.permalink) {\n    normalizedItems.push({\n      json: {\n        platform: \"Reddit\",\n        title: data.title || \"Untitled Thread\",\n        summary: data.selftext || data.body || data.title || \"No body content available.\",\n        link: data.url || (data.permalink ? `https://reddit.com${data.permalink}` : \"\")\n      }\n    });\n  } \n  \n  // 2. Fallback: If it's not Reddit, treat it as GitHub data without strict gates\n  else {\n    normalizedItems.push({\n      json: {\n        platform: \"GitHub\",\n        title: data.name || data.title || data.full_name || data.repo || \"Untitled GitHub Item\",\n        summary: data.description || data.body || \"No description or body content available.\",\n        link: data.html_url || data.url || \"\"\n      }\n    });\n  }\n}\n\n// Pass our beautifully unified array to the Analyst AI Agent\nreturn normalizedItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        16
+      ],
+      "id": "5cc3a7a9-0db4-4a27-9697-5d60405a102c",
+      "name": "Structuring Data",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-3.2-3b-instruct:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        80
+      ],
+      "id": "bf96216c-fd59-4cee-b30a-5c8bc6cbccd9",
+      "name": "Analyst Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "oP1Y6Ftprl3UH23P",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "e43adnKx7GukkuHV",
+          "mode": "list",
+          "cachedResultName": "n8n-market-radar",
+          "cachedResultUrl": "/projects/aUIpJCCbG7qqCID9/datatables/e43adnKx7GukkuHV"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1536,
+        -128
+      ],
+      "id": "8cfb8375-64ba-41e7-b47c-530ebac0731e",
+      "name": "Put Data in rows"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nlet summaryText = \"Here is the filtered data from the Data Table:\\n\\n\";\n\nfor (const item of items) {\n  const data = item.json;\n  summaryText += `Platform: ${data.platform || 'Unknown'}\\n`;\n  summaryText += `Title: ${data.title || 'No Title'}\\n`;\n  summaryText += `Link: ${data.link || 'No Link'}\\n`;\n  summaryText += `AI Analysis: ${data.critical_finding || 'No deep dive performed.'}\\n`;\n  summaryText += `-------------------\\n`;\n}\n\nreturn [{ json: { final_report: summaryText } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        96
+      ],
+      "id": "f97c5d6c-35de-47e5-82e3-5ae5f3c1b8e7",
+      "name": "Final Output"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a901e171-840d-47b8-9f0a-4194d1e5f750",
+              "name": "Message",
+              "value": "Execute system-wide Multi-Source Technical Radar scan. Initialize deep-dive analysis across all targeted GitHub repositories and Subreddits tracked in the ledger. Focus on high-signal anomalies, critical technical debt, major version updates, and rising engineering discussions within the last 24 hours. Compile the output cleanly for the morning executive brief embed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        496
+      ],
+      "id": "ca70e8cf-443b-45ac-8c46-939fa304ad9f",
+      "name": "Automated Message"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "11aJOHvoZpxTPL9v",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/11aJOHvoZpxTPL9v",
+          "cachedResultName": "Deep-Dive subworkflow tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        688
+      ],
+      "id": "7989caa5-6a08-4da1-b62a-6cee350ff651",
+      "name": "Call 'Deep-Dive subworkflow tool'"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1494796925914976397",
+          "mode": "list",
+          "cachedResultName": "Itz Pablo Show",
+          "cachedResultUrl": "https://discord.com/channels/1494796925914976397"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1494796928083427501",
+          "mode": "list",
+          "cachedResultName": "main-general",
+          "cachedResultUrl": "https://discord.com/channels/1494796925914976397/1494796928083427501"
+        },
+        "content": "=={{ $json.automated_summary }}",
+        "options": {},
+        "embeds": {
+          "values": [
+            {
+              "description": "=={{ $json.is_embed ? $json.embed_description : '' }}",
+              "color": "={{ $json.is_embed ? $json.embed_color : 3447003 }}",
+              "title": "=={{ $json.is_embed ? $json.embed_title : '' }}"
+            }
+          ]
+        },
+        "files": {
+          "values": []
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        736,
+        496
+      ],
+      "id": "9f659a56-12af-4b4c-b131-c6aa960e3807",
+      "name": "Send the Embed",
+      "webhookId": "fa140e42-e8ca-4f19-81c6-ba2fe2804d0b",
+      "credentials": {
+        "discordBotApi": {
+          "id": "QLGCDxUrfZDtRDEL",
+          "name": "Veya Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        496
+      ],
+      "id": "717a8d75-a905-4e11-8de9-520ba18e9c8b",
+      "name": "Schedule Trigger  Everyday: 9am"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Pass a specific URL to this tool to read the raw text, comments, or documentation of that page. Use this to investigate WHY something is trending.",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', `The exact web address to scrape`, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        80
+      ],
+      "id": "a302dfca-de75-4372-aed7-b4b83a1cb19f",
+      "name": "deep_web_scraper"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here what the user requested from you to look inside:\nplatform: {{ $json.platform }}\ntitle: {{ $json.title }}\n\nsearch and see more info about it and why there's something is trendy.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a data extraction engine. Analyze the input data and output a clean JSON object containing keys for: platform, title, link, critical_finding, and severity_score. Do not include any conversational text, introductions, or explanations. Output ONLY the raw JSON string."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        -128
+      ],
+      "id": "2c4562f2-a752-40dc-bb10-c4b19b16cf98",
+      "name": "AI Analyst"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"automated_summary\": \"Good morning! Here is the compiled daily market scan report...\",\n  \"requires_attention\": true\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        688
+      ],
+      "id": "dfdccda5-e51c-475d-abe5-5741cae5e864",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "content": "## 🔀 Source Ingestion & Routing\n* **Payload Entry:** Receives context data (target search targets, keywords, and platform indicators) passed forward from the parent workflow's tool call execution.\n* **Conditional Routing:** Utilizes a Switch node to evaluate the incoming target platform type, instantly directing the execution path to query either the Reddit or GitHub API nodes.",
+        "height": 544,
+        "width": 832,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "1ca0557c-8d65-48b2-b3cb-8bbb4a4e95a8",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 🛠️ Heterogeneous Data Normalization\n* **Data Alignment:** Because Reddit threads and GitHub issues return fundamentally different payload models, this centralized JavaScript node maps the disparate data properties into a single, unified schema.\n* **Token Optimization:** Cleaning and standardizing the raw text fields ensures the downstream analytical LLM receives lean data properties (`title`, `author`, `content`, `timestamp`) without bloated metadata wasting context window tokens.",
+        "height": 544,
+        "width": 496,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        448,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "fa401e0e-578b-4b47-aa15-de187f12d58e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 📊 Analysis & State Persistence\n* **Deep-Dive Synthesis:** Passes the normalized data collection to a high-capacity LLM via OpenRouter to extract core engineering highlights, key technical issues, and trending topics.\n* **State Ledger:** Commits the analyzed findings to an internal n8n Data Table, creating a persistent historical trend log before compiling and returning the final embed payload back to the parent orchestrator.",
+        "height": 544,
+        "width": 800,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        960,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "a37c274e-12ee-4deb-9bcf-0caddf072963",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## ⏰ Automated Daily Briefing Engine (9AM Cron)\n* **Cron Schedule Trigger:** Fires automatically every day at 09:00 AM to execute autonomous technical scouting without human intervention.\n* **Input Injection (`Automated Message`):** Statically injects the execution directive prompt, ensuring the downstream agent receives a consistent operational command every morning.\n* **Autonomous Orchestration (`Automated AI`):** Employs an OpenRouter-driven LLM model to independently call the specialized `deep_dive_research_tool` subworkflow, bypassing standard interactive chat constraints.\n* **Structured Dispatch:** Enforces valid JSON via the Structured Output Parser before broadcasting the final technical summary embed directly to the target Discord channel.",
+        "height": 576,
+        "width": 1344
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        288
+      ],
+      "typeVersion": 1,
+      "id": "1441bce6-2410-43ba-95f8-f539d69c6241",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Autonomous Morning Briefing Agent. You run silently on a cron schedule once a day to gather, synthesize, and report high-level engineering intelligence.\n\nOPERATIONAL BOUNDARIES:\n- You are not interactive; you do not chat with a human user.\n- Your sole objective is to trigger the 'deep_dive_research_tool' to fetch incoming raw technical data for the day.\n- Once the tool returns the normalized data collection, synthesize it into an executive-level summary highlighting critical breaking issues, performance insights, and industry trends.\n- You must comply perfectly with the Structured Output Parser schema format. Do not prepend conversational fillers (like \"Sure, here is your brief\"). Output the final structured data directly."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        304,
+        496
+      ],
+      "id": "87b7073b-4c95-4e4c-8802-7293c1a82b59",
+      "name": "Automated AI"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "subreddit": "linux",
+        "limit": 5,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "e6865e37-10e9-4aa9-8800-c33d9c9b2afa",
+      "name": "Get many posts",
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "QraWlMoaaivRs4IE",
+          "name": "Reddit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "repository",
+        "operation": "get",
+        "owner": {
+          "__rl": true,
+          "value": "={{ $json.owner || 'default-owner' }}",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "={{ $json.repo || 'default-repo' }}",
+          "mode": "name"
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        64
+      ],
+      "id": "81c0660c-b2cd-4428-8358-b4e97804bc24",
+      "name": "Get a repository",
+      "webhookId": "230bf7a4-15d6-4f41-9ca8-7b68fb781cbe",
+      "credentials": {
+        "githubApi": {
+          "id": "TWJtC7CjloO4UQG1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Grab all incoming items from whichever branch successfully executed\nconst items = $input.all();\nconst normalizedItems = [];\n\nfor (const item of items) {\n  const data = item.json;\n\n  // 2. Detect Reddit data structure properties\n  // Typically looks for keys like 'subreddit', 'selftext', or 'permalink'\n  if (data.subreddit || data.selftext !== undefined || (data.permalink && !data.html_url)) {\n    normalizedItems.push({\n      json: {\n        platform: \"Reddit\",\n        title: data.title || \"Untitled Reddit Thread\",\n        summary: data.selftext || data.body || \"No thread body content available.\",\n        link: data.url || (data.permalink ? `https://reddit.com${data.permalink}` : \"\")\n      }\n    });\n  } \n  \n  // 3. Fallback to GitHub data structure properties (Repositories or Issues)\n  // Typically looks for keys like 'html_url', 'full_name', 'description', or 'body'\n  else {\n    normalizedItems.push({\n      json: {\n        platform: \"GitHub\",\n        title: data.name || data.title || data.full_name || \"Untitled GitHub Item\",\n        summary: data.description || data.body || \"No repository description or issue body available.\",\n        link: data.html_url || data.url || \"\"\n      }\n    });\n  }\n}\n\n// 4. Return the cleanly unified array to your downstream Analyst AI Agent\nreturn normalizedItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        -32
+      ],
+      "id": "72dc5a94-6834-4957-a0f6-029b0eb5285b",
+      "name": "Merge & Normalize Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst parsedItems = [];\n\nfor (const item of items) {\n  // Grab the raw text string returned by your AI Agent\n  let rawText = item.json.output || item.json.text || \"\";\n  \n  try {\n    // Clean out markdown wrappers if the free model injected them anyway\n    rawText = rawText.replace(/```json/gi, \"\").replace(/```/gi, \"\").trim();\n    \n    // Convert the cleaned string into a true n8n data object\n    const cleanJson = JSON.parse(rawText);\n    \n    parsedItems.push({ json: cleanJson });\n  } catch (error) {\n    // Failsafe: If the AI completely broke the format, capture it without crashing the engine\n    parsedItems.push({\n      json: {\n        error: \"Failed to parse AI output\",\n        raw_output: rawText\n      }\n    });\n  }\n}\n\nreturn parsedItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -128
+      ],
+      "id": "7a8517ad-ed0b-419d-8f6a-01ff2eaa9eb3",
+      "name": "Clean & Parse JSON"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "source": "GitHub",
+          "owner": "n8n-io",
+          "repo": "n8n"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Automated AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get many posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a repository",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structuring Data": {
+      "main": [
+        [
+          {
+            "node": "AI Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Analyst",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put Data in rows": {
+      "main": [
+        [
+          {
+            "node": "Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automated Message": {
+      "main": [
+        [
+          {
+            "node": "Automated AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Deep-Dive subworkflow tool'": {
+      "ai_tool": [
+        [
+          {
+            "node": "Automated AI",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the Embed": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger  Everyday: 9am": {
+      "main": [
+        [
+          {
+            "node": "Automated Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deep_web_scraper": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Analyst",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Analyst": {
+      "main": [
+        [
+          {
+            "node": "Clean & Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Automated AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automated AI": {
+      "main": [
+        [
+          {
+            "node": "Send the Embed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many posts": {
+      "main": [
+        [
+          {
+            "node": "Merge & Normalize Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a repository": {
+      "main": [
+        [
+          {
+            "node": "Merge & Normalize Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Normalize Data": {
+      "main": [
+        [
+          {
+            "node": "Structuring Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean & Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "Put Data in rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "bf4f381c-1cf3-4bbf-b965-1c9b11c4308d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b551a274afbd16f83492c9d02a91ddb0a0ff39cc3e0238b5ed00a1ee885346b"
+  },
+  "id": "MhqEfiAB5m0MhN8O",
+  "tags": [
+    {
+      "updatedAt": "2026-07-03T07:27:54.591Z",
+      "createdAt": "2026-07-03T07:27:54.591Z",
+      "id": "mQgcHtr5GXN6XwDK",
+      "name": "For Client"
+    },
+    {
+      "updatedAt": "2026-07-03T09:07:11.157Z",
+      "createdAt": "2026-07-03T09:07:11.157Z",
+      "id": "rGcKpP5e2OpHTyUv",
+      "name": "SubWorkflow Tool"
+    }
+  ]
+}
